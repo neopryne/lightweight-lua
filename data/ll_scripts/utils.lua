@@ -828,10 +828,10 @@ end
 ---@return table
 function lwl.get_ship_crew_point(shipManager, crewShipManager, x, y, getDrones, getNonDrones, maxCount)
     local res = {}
-    x = x//TILE_SIZE
-    y = y//TILE_SIZE
+    x = math.floor(x/TILE_SIZE)
+    y = math.floor(y/TILE_SIZE)
     for crewmem in vter(shipManager.vCrewList) do--todo use the Factory instead.  Factory you can rely on.  Switch the whole library over to it.
-        if crewmem.iShipId == crewShipManager.iShipId and x == crewmem.x//TILE_SIZE and y == crewmem.y//TILE_SIZE then
+        if crewmem.iShipId == crewShipManager.iShipId and x == math.floor(crewmem.x/TILE_SIZE) and y == math.floor(crewmem.y/TILE_SIZE) then
             if ((crewmem:IsDrone() and (getDrones == nil or getDrones) or ((not crewmem:IsDrone()) and (getNonDrones == nil or getNonDrones)))) then
                 table.insert(res, crewmem)
                 if maxCount and #res >= maxCount then
@@ -1230,6 +1230,10 @@ function lwl.printEvent(locationEvent)
         lwl.printEventInternal(locationEvent, 0)
     end
 end
+
+script.on_internal_event(Defines.InternalEvents.POST_CREATE_CHOICEBOX, function(choiceBox, event)
+	lwl.printEvent(event) --TODO does this lag the game a lot?  why?
+end)
 
 function lwl.printChoice(choice)
     if lwl.PRINT_EVENTS then

@@ -17,7 +17,7 @@ local TAG = "clone_orders"
 ---Try to load any saved slots, and fall back to using game AI.
 ---@param crewmem any
 local function pickDestination(crewmem)
-    if lwl.setIfNil(Hyperspace.metaVariables["lwl_clone_auto_pathing"], 0) == 1 then
+    if lwl.setIfNil(Hyperspace.metaVariables["lwl_clone_auto_pathing"], 0) == 1 and (not (crewmem:IsDrone())) then
         if not mscp then
             lwl.logDebug(TAG, "mscp was missing.")
             lwce.applyConfusion(crewmem, 1)

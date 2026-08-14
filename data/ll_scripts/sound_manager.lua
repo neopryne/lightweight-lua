@@ -2,6 +2,7 @@ local lwl = mods.lightweight_lua
 local SoundManager = mods.lightweight_lua.sound_manager
 local Deque = mods.lightweight_lua.deque
 local time_increment = mods.multiverse.time_increment
+
 --[[
 channel object
     id
@@ -29,11 +30,14 @@ local function playSoundInternal(self, soundObject, channelQueue)
     --         "\n    soundObject", soundObject.name, soundObject.volume, soundObject.loop, soundObject.duration)
     --stopChannel(channelQueue)
     if soundObject.loop then
-        self:queueSound(channelQueue.id, soundObject.name, soundObject.volume, soundObject.loop, soundObject.duration)
+        self:queueSound(channelQueue.id, soundObject.name, soundObject.volume, soundObject.loop, soundObject.duration, soundObject.onPlay)
     end
     channelQueue.currentSoundRemainingTime = soundObject.duration
     if channelQueue.currentSoundRemainingTime == nil then
         print("Error! No legnth found for sound", soundObject.name, "!")
+    end
+    if soundObject.onPlay then
+        soundObject.onPlay()
     end
     return Hyperspace.Sounds:PlaySoundMix(soundObject.name, soundObject.volume, false)
 end
@@ -73,8 +77,9 @@ end
 ---@param volume number passed to Hyperspace.Sounds:PlaySoundMix
 ---@param looping boolean if true, sound will loop until channel is cleared.
 ---@param duration number how long to wait until this channel can play another sound
+---@param onPlay function|nil zero argument function to be called when the sound begins
 ---@return number channel of the sound.  Not the one hyperspace uses.
-function SoundManager:queueSound(channelId, soundName, volume, looping, duration)
+function SoundManager:queueSound(channelId, soundName, volume, looping, duration, onPlay)
     -- print("queueSound", soundName, volume, looping, channelId, duration)
     if not channelId then
         while self._channelQueues[self._nextChannelId] do
@@ -86,7 +91,7 @@ function SoundManager:queueSound(channelId, soundName, volume, looping, duration
         self._channelQueues[channelId] = {playbackChannel=nil, queue=Deque.new(), currentSoundRemainingTime=nil, id=channelId, shouldTick=alwaysTick}
     end
 
-    self._channelQueues[channelId].queue:push_right({name=soundName, volume=volume, loop=looping, duration=duration})
+    self._channelQueues[channelId].queue:push_right({name=soundName, volume=volume, loop=looping, duration=duration, onPlay=onPlay})
     return channelId
 end
 
@@ -96,25 +101,28 @@ end
 ---@param volume number passed to Hyperspace.Sounds:PlaySoundMix
 ---@param looping boolean if true, sound will loop until channel is cleared.
 ---@param duration number how long to wait until this channel can play another sound
+---@param onPlay function|nil zero argument function to be called when the sound begins
 ---@return number channel of the sound.  Not the one hyperspace uses.
-function SoundManager:playSound(channelId, soundName, volume, looping, duration)
+function SoundManager:playSound(channelId, soundName, volume, looping, duration, onPlay)
     self:emptyQueue(channelId)
-    return self:queueSound(channelId, soundName, volume, looping, duration)
+    return self:queueSound(channelId, soundName, volume, looping, duration, onPlay)
 end
 
 ---Emptys the queue of a given channel.  Does not stop currently playing audio.
 ---@param channelNumber number the channel ID returned by queueSound or playSound
 function SoundManager:emptyQueue(channelNumber)
     local channelQueue = self._channelQueues[channelNumber]
+    if not channelQueue then return end
     if channelQueue then
         emptyQueue(channelQueue)
     end
 end
 
----Stops the current sound on a channel and goes to the next one.
----@param channelNumber number the channel ID returned by queueSound or playSound
+---Stops the current sound on a channel and goes to the next one.  TODO wrong behavior when called twice in a row.  No way to cancel a looping sound, or know if the upcoming sound is a looping sound that is playing or hasn't yet played.
+---@param channelNumber number the channel ID returned by queueSound or playSound   May need to rework looping impl.
 function SoundManager:skipSound(channelNumber)
     local channelQueue = self._channelQueues[channelNumber]
+    if not channelQueue then return end
     local hsChannel = channelQueue.playbackChannel
     if hsChannel then
         Hyperspace.Sounds:StopChannel(hsChannel, 0)

@@ -1,6 +1,15 @@
 --[[
 Usage:
 
+If I do this again, I'm adding a hotkey to snap the current element to the mouse, /toggle release it, and a command to dump the entire layout to logs.
+In the format of json data which will also be the config that this is loaded from.
+God then you can just paste it in when you modify your layout and it's like a really actually usable thing.
+Also people can move things around if they want in their layouts.
+Maybe persist this actually?  Like store all object positions in meta variables? X and Y?
+You have to make sure that when you create a new object that you save the pos.  Also positions can't be zero or they get reset.
+Also not let you drag things off the screen.  But this idea is really good.
+And get input boxes from Pepper.
+
 local lwui = mods.lightweight_user_interface
 local myTextBox = lwui.buildFixedTextBox(660, 348, 220, 35, , 18)
 lwui.addTopLevelObject(mDescriptionHeader, "SHIP_SPARKS")

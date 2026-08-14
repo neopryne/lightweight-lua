@@ -131,8 +131,9 @@ local methods = {
 
 local lwl = mods.lightweight_lua
 lwl.deque = {}
+lwl.deque.__index = lwl.deque
 
 lwl.deque.new = function()
-  local r = {head = 0, tail = 0}
-  return setmetatable(r, {__index = methods})
+  local object = {head = 0, tail = 0}
+  return setmetatable(object, {__index = methods})
 end

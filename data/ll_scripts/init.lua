@@ -19,7 +19,10 @@ local function initIfNil(modTable)
     return modTable
 end
 
+-- todo see if this works require("../../batteries"):export()
+
 mods.lightweight_lua = initIfNil(mods.lightweight_lua)
+mods.lightweight_lua.StableIndexVector = initIfNil(mods.lightweight_lua.StableIndexVector)
 mods.lightweight_lua.sound_manager = initIfNil(mods.lightweight_lua.sound_manager)
 mods.lightweight_lua.safe_script = initIfNil(mods.lightweight_lua.safe_script)
 mods.lightweight_lua.safe_script.eventFunctionWrappers = initIfNil(mods.lightweight_lua.safe_script.eventFunctionWrappers)
