@@ -874,6 +874,12 @@ end
 --todo some kind of typewriter print function you can pass in to text boxes.  setTypewriterText that slowly changes the text to what you pass.
 
 --todo fix the rendering on text boxes, right now it's not handling the size of the text correctly.
+--If buffer has changed since last time, that's the user's fault, not this library's.
+--If you have a textbox you want people to type in, you shouldn't change it out from under them, and if you do, it's not my problem.
+--I do need to handle the cursor position in that case though
+local mCursorTimer = 0 --do this after.
+local LARGE_NEGATIVE_OFFSET = 1000
+local HIGHLIGHT_YELLOW = Graphics.GL_Color(1, 1, .0, 1)
 
 --Internal fields:  text, what this will display.  I could do something clever where it tries to shrink the font size if it's too big, or another thing where I only put these inside scroll windows which would be pretty clever.
 --This needs to set its height dynamically and be used inside a scroll bar, or change font size dynamically.
@@ -889,6 +895,28 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
         -- print("Rendering text box", textBox.text, hovering)
         -- end
         --todo stencil this out, text has no interactivity so it's fine. based on mask.
+        if textBox.buffer._focused then
+            Graphics.CSurface.GL_PushMatrix()
+            --print the cursor
+            --Graphics.freetype.easy_measureWidth(fontSize, text or "")
+            --Double print the text up to the cursor, and figure out where it ended.
+            
+            Graphics.CSurface.GL_SetColor(HIGHLIGHT_YELLOW)
+            local fontHeight = Graphics.freetype.easy_print(textBox.fontSize, -1000, -1000, "j").y + 1000
+            local textBeforeCursor = textBox.buffer:getPreCursorText()
+            local lastCharPos = Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, textBeforeCursor)
+            local cursorY = lastCharPos.y
+            --Unconstrained width % box height should give the desired x position of the cursor.
+            local cursorX = lastCharPos.x + textBox.getPos().x
+            --print("x's", boxWidth, unconstrainedWidth, cursorX)--todo make sure it works at position 0.
+            --And then we print the cursor at cursorX, boxHeight.
+            --Probably just a single line?
+
+            --print("Printing cursor at", cursorX, cursorY, fontHeight, textBox.getPos().x, textBox.getPos().y)
+            Graphics.CSurface.GL_DrawLine(cursorX, cursorY, cursorX, cursorY - fontHeight, 2, textBox.textColor)
+            Graphics.CSurface.GL_PopMatrix()
+        end
+
         Graphics.CSurface.GL_PushStencilMode()
         Graphics.CSurface.GL_SetStencilMode(1,1,1)
         Graphics.CSurface.GL_ClearAll()
@@ -901,19 +929,43 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
         --Actually print the text
         local oldColor = Graphics.CSurface.GL_GetColor()
         Graphics.CSurface.GL_SetColor(textBox.textColor)
-        local renderText = textBox.text
-        if textBox.textStyleFunction then
-            renderText = textBox.textStyleFunction(renderText)
+        local text = textBox.buffer:getText()
+        if textBox.textStyleFunction then --todo I don't think I ever use this, and I might well want to change this so fancy_text works.
+            text = textBox.textStyleFunction(text)
         end
-        Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, renderText)
+        Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)
+
+
+
         Graphics.CSurface.GL_SetColor(oldColor)
         Graphics.CSurface.GL_SetStencilMode(0,1,1)
         Graphics.CSurface.GL_PopStencilMode()
+        
         return hovering
     end
     
+    --todo append to destroy function
     textBox = lwui.buildObject(x, y, width, height, visibilityFunction, renderText)
-    textBox.text = ""
+    
+    --todo use text_buffer on backend
+    --todo should all things be able to have text?
+    textBox.buffer = lwl.TextBuffer.new()
+
+    textBox.setText = function(text)
+        textBox.buffer:setText(text)
+    end
+    textBox.getText = function()
+        return textBox.buffer:getText()
+    end
+    ---This consumes the onClick function
+    textBox.enableEditing = function ()
+        textBox.setOnClick(function ()
+            textBox.buffer:takeFocus()
+            --todo put the cursor where the click went.
+            --This is easier said than done.
+        end)
+        --todo set this object's onClick to focus the internal buffer.
+    end
     textBox.fontSize = fontSize
     textBox.textColor = Graphics.GL_Color(1, 1, 1, 1)
     textBox.className = classNames.TEXT_BOX
@@ -935,11 +987,12 @@ end
 function lwui.buildDynamicHeightTextBox(x, y, width, height, visibilityFunction, renderFunction, fontSize)
     local textBox
     local function expandingRenderFunction()
-        local lowestY = Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y
+        local text = textBox.getText()
+        local lowestY = Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y
         textBox.height = lowestY - textBox.getPos().y
         local hovering = renderFunction(textBox)
         -- if hovering then
-        -- print("Rendering dynamic text box", textBox.text, hovering)
+        -- print("Rendering dynamic text box", text, hovering)
         -- end
         return hovering
     end
@@ -965,24 +1018,25 @@ function lwui.buildFixedTextBox(x, y, width, height, visibilityFunction, renderF
     local function scalingFontRenderFunction()
         local hovering = renderFunction(textBox)
         -- if hovering then
-        -- print("Rendering fixed text box", textBox.text, hovering)
+        -- print("Rendering fixed text box", text, hovering)
         -- end
-        --textBox.text = textBox.text.."f"
-        if (#textBox.text > textBox.lastLength) then
-            textBox.lastLength = #textBox.text
+        --text = text.."f"
+        local text = textBox.getText()
+        if (#text > textBox.lastLength) then
+            textBox.lastLength = #text
             --check if reduction needed
             --print offscreen to avoid clutter
             while ((textBox.fontSize > MIN_FONT_SIZE) and
-                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y > textBox.getPos().y + textBox.height)) do
+                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y > textBox.getPos().y + textBox.height)) do
                 --print("Lowest Y ", Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y)
                 textBox.fontSize = textBox.fontSize - 1
                 --print("New Lowest Y ", Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y)
             end
-        elseif (#textBox.text < textBox.lastLength) then
-            textBox.lastLength = #textBox.text
+        elseif (#text < textBox.lastLength) then
+            textBox.lastLength = #text
             --check if we can increase size
             while ((textBox.fontSize < textBox.maxFontSize) and
-                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize + 1, 5000, textBox.getPos().y, textBox.width, textBox.text).y < textBox.getPos().y + textBox.height)) do
+                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize + 1, 5000, textBox.getPos().y, textBox.width, text).y < textBox.getPos().y + textBox.height)) do
                 textBox.fontSize = textBox.fontSize + 1
             end
         end
@@ -991,7 +1045,7 @@ function lwui.buildFixedTextBox(x, y, width, height, visibilityFunction, renderF
     
     textBox = buildTextBox(x, y, width, height, visibilityFunction, scalingFontRenderFunction, maxFontSize)
     textBox.maxFontSize = maxFontSize
-    textBox.lastLength = #textBox.text
+    textBox.lastLength = #textBox.buffer:getText()
     textBox.className = classNames.FIXED_TEXT_BOX
     return textBox
 end
@@ -1255,6 +1309,8 @@ end
 lwl.safe_script.on_internal_event("lwui_hovered_button", Defines.InternalEvents.ON_MOUSE_L_BUTTON_DOWN, function(x,y)
 -- script.on_internal_event(Defines.InternalEvents.ON_MOUSE_L_BUTTON_DOWN, function(x,y)
     --print("clicked ", mousePos.x, mousePos.y, ", button_hovered ", lwui.mHoveredObject)
+    lwl.TextBuffer.clearFocus() --todo add it back if you clicked a buffer.  This all happens in one call, so it's fine.
+
     if lwui.mHoveredObject then
         --print("clicked ", lwui.mHoveredObject)
         local mousePos = Hyperspace.Mouse.position
@@ -1319,7 +1375,7 @@ end
 
 local mHelpBarContainer = lwui.buildVerticalContainer(1264, 10, 13, 200, helpBarVisibilityFunction, lwui.solidRectRenderFunction(Graphics.GL_Color(.2, .3, .4, .5)), {}, false, true, 2)
 local mHelpTextBox = lwui.buildDynamicHeightTextBox(927, 25, 330, 90, helpTextVisibilityFunction, lwui.solidRectRenderFunction(Graphics.GL_Color(.1, .1, .1, .74)), 11)
-mHelpTextBox.text = "oh yeah baby this rendered some text and it's really big yo dode"
+mHelpTextBox.setText("oh yeah baby this rendered some text and it's really big yo dode")
 lwui.addTopLevelObject(mHelpBarContainer, "MOUSE_CONTROL_PRE")
 lwui.addTopLevelObject(mHelpTextBox, "MOUSE_CONTROL_PRE")
 function lwui.addHelpButton(helpButton)
@@ -1332,13 +1388,15 @@ lwl.safe_script.on_internal_event("lwui_render_help", Defines.InternalEvents.ON_
     if lwui.mHoveredObject then
         local helpText = lwui.mHoveredObject.lwuiHelpText
         if helpText then
-            mHelpTextBox.text = helpText
+            mHelpTextBox.setText(helpText)
             mRenderHelp = true
             return
         end
     end
-    mRenderHelp = false
+    mRenderHelp = true
     end)
+
+mHelpTextBox.enableEditing()
 ---------------------------BRIGHTNESS PARTICLES SUPPORT--------------------------------
 
 if (mods.Brightness) then

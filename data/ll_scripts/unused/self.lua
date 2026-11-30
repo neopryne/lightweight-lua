@@ -38,13 +38,23 @@ Timebox items, during training, you will be trying to estimate how much time you
 
 
 
+Learning is: compressing information into rules, remembering select important things.
+Culture is the social mind?  The repeated thoughts that live in zeity?
 
+
+
+Rules are compressions of things.  Flying is a concept that applies to lots of things, it can be locally expanded.
 
 ]]
 
 
 
 --[[
+events can 
+	<crew> 
+		<crewMember type="slug_clansman" prop="0.7" />
+		<crewMember type="slug_ranger" prop="0.3" />
+	</crew>
 
 only keep the shortest path to a given room.  If a shorter path is found to a room, move that room to the new location.
 

@@ -44,7 +44,7 @@ Like I want to make a really tight spec, and then have it generate code for it w
 --     -- script.on_internal_event(Defines.InternalEvents.ON_TICK, function()
 --     --     self.value = self.sliderBox.scrollValue * self.scaleValue
 --     --     varSetCallback(self.value)
---     --     self.infoText.text = name.." min: "..self.minValue.." max:"..self.maxValue.." current: "..self.value.." scale: "..self.scaleValue
+--     --     self.infoText.setText(name.." min: "..self.minValue.." max:"..self.maxValue.." current: "..self.value.." scale: "..self.scaleValue)
 --     -- end)
 --     -- lwui.addTopLevelObject(self.sliderObject, "LAYER_FRONT")
 

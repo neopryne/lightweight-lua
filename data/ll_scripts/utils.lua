@@ -164,6 +164,15 @@ function lwl.xor(a,b)
     return (a or b) and (not(a and b))
 end
 
+---Returns the value, limited to the range [min, max]
+---@param value number
+---@param min number
+---@param max number
+---@return number
+function lwl.clamp(value, min, max)
+    return math.max(min, math.min(max, value))
+end
+
 ---
 ---@param number number below 2^52
 ---@return number The number rounded to the nearest whole number
@@ -373,6 +382,29 @@ function lwl.vterToTable(vterObject)
     return tableObject
 end
 
+--https://stackoverflow.com/questions/20325332/how-to-check-if-two-tablesobjects-have-the-same-value-in-lua
+function lwl.deep_compare(a, b)
+    -- If either isn't a table, compare directly
+    if type(a) ~= "table" or type(b) ~= "table" then
+        return a == b
+    end
+    -- Check that all keys in 'a' exist in 'b' with the same values
+    for k, v in pairs(a) do
+        if not deep_compare(v, b[k]) then
+            return false
+        end
+    end
+    -- Check that all keys in 'b' exist in 'a'
+    -- (We've already verified values match if keys exist in both)
+    for k, _ in pairs(b) do
+        if a[k] == nil then
+            return false
+        end
+    end
+    -- Tables have identical keys and values
+    return true
+end
+
 ---Arguments should not have duplicate entries.  Returns the set union of both sets.
 ---@param set1 table
 ---@param set2 table
@@ -382,7 +414,7 @@ function lwl.setMerge(set1, set2)
     for _, newElement in ipairs(set1) do
         local wasPresent = false
         for _, oldElement in ipairs(set2) do
-            if (oldElement == newElement) then
+            if lwl.deep_compare(oldElement, newElement) then
                 wasPresent = true
                 break
             end

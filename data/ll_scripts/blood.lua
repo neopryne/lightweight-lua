@@ -54,6 +54,7 @@ Wow, technicolor blood splatters really pave the way for aliens that might have 
 local function NOOP() end
 
 --do these in order so that the engis get checked before the ponys.
+--Still errors on nil name for fail-fast.
 function lwl.getBlueprintListSafe(name)
     return lwl.setIfNil(Hyperspace.Blueprints:GetBlueprintList(name), {})
 end
