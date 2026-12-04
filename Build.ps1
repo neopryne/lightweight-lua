@@ -56,7 +56,8 @@ Push-Location $ftlmanDir
     "Crew_Equipment_Library.zip" `
 	"Grimdark_Expy.zip" `
 	"NoConsole.zip" `
-	"CrewStatsViewer.zip"
+	"CrewStatsViewer.zip" `
+    "CommandQueuing.zip"
 Pop-Location
 
 # Launch FTL

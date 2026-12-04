@@ -23,8 +23,6 @@ local KEY_PLAYER_VARIABLES_LOADED = "PLAYER_VARIABLES_LOADED"
 local KEY_ENTERED_HANGAR = "ENTERED_HANGAR" --Means the previous run has been removed.
 local KEYS_LIST = {KEY_DEATH, KEY_DEATH_ANIMATION, KEY_CREW_CLONED, KEY_PLAYER_VARIABLES_LOADED, KEY_ENTERED_HANGAR}
 
-local KEY_HAS_RUN = "metavars_run_saved"
-local hasRun = Hyperspace.metaVariables[KEY_HAS_RUN]
 local mRunInitializationCode = false
 local mPreviousHangarState = false
 local mRunInitialized = false

@@ -304,8 +304,8 @@ function TextBuffer:setCursorPosition(index)
 end
 
 function TextBuffer:setText(text)
-    self._text = text
-    self._cursorPos = #text
+    self._text = lwl.setIfNil(text, "")
+    self:setCursorPosition(self._cursorPos)
 end
 
 function TextBuffer:getText()

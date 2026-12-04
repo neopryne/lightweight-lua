@@ -4,6 +4,9 @@ local primitiveList = mods.lightweight_lua.primitiveList
 --[[
 
 Things that should be cached.  Centralized because it should be and to reduce code duplication.
+
+TODO ADD wiki: you don't need to pass img/ to this function, it is implicit.
+
 ]]
 
 --This won't be as useful as I thought outside of this, as it can't do other parameters.
@@ -23,7 +26,7 @@ function lwl.primitiveListManager(string, createCentered)
             x = -stringID.width / 2
             y = -stringID.height / 2
         end
-        primitiveList[cacheString] = Hyperspace.Resources:CreateImagePrimitiveString(
+        primitiveList[cacheString] = {primative=Hyperspace.Resources:CreateImagePrimitiveString(
             string,
             x,
             y,
@@ -31,7 +34,7 @@ function lwl.primitiveListManager(string, createCentered)
             Graphics.GL_Color(1, 1, 1, 1),
             1.0,
             false
-        )
+        ), properties={width=stringID.width, height=stringID.height}}
     end
     return primitiveList[cacheString]
 end

@@ -24,6 +24,8 @@
 		<mod-append:script>data/ll_scripts/weapon_types.lua</mod-append:script>
 		<mod-append:script>data/ll_scripts/leetspeak.lua</mod-append:script>
 		
+		<mod-append:script>data/ll_scripts/ui/colors.lua</mod-append:script>
+		<mod-append:script>data/ll_scripts/ui/font_utils.lua</mod-append:script>
 		<mod-append:script>data/ll_scripts/ui/fancy_text.lua</mod-append:script>
 		<mod-append:script>data/ll_scripts/ui/text_buffer.lua</mod-append:script>
 		<mod-append:script>data/ll_scripts/ui/graphics_manager.lua</mod-append:script>

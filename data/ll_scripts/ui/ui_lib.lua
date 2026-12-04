@@ -251,6 +251,38 @@ function lwui.buildObject(x, y, width, height, visibilityFunction, renderFunctio
         if (object.y == nil) then error("y was nil for"..lwl.dumpObject(object)) end
         return {x=object.x, y=object.y}
     end
+
+    local function getTopPos()
+        return object.y
+    end
+
+    local function getBottomPos()
+        return object.y + object.height
+    end
+
+    local function getLeftPos()
+        return object.x
+    end
+
+    local function getRightPos()
+        return object.x + object.width
+    end
+
+    local function getTopPosAbsolute()
+        return object.getPos().y
+    end
+
+    local function getBottomPosAbsolute()
+        return object.getPos().y + object.height
+    end
+
+    local function getLeftPosAbsolute()
+        return object.getPos().x
+    end
+
+    local function getRightPosAbsolute()
+        return object.getPos().x + object.width
+    end
     
     local function maskFunctionNoOp() --mask has only x, y, width, height; can't be concave with current settings.
         return object
@@ -283,6 +315,14 @@ function lwui.buildObject(x, y, width, height, visibilityFunction, renderFunctio
     object.x = x
     object.y = y
     object.getPos = getPosition
+    object.left = getLeftPos
+    object.right = getRightPos
+    object.top = getTopPos
+    object.bottom = getBottomPos
+    object.leftAbsolute = getLeftPosAbsolute
+    object.rightAbsolute = getRightPosAbsolute
+    object.topAbsolute = getTopPosAbsolute
+    object.bottomAbsolute = getBottomPosAbsolute
     object.width = width
     object.height = height
     object.visibilityFunction = visibilityFunction
@@ -296,6 +336,7 @@ function lwui.buildObject(x, y, width, height, visibilityFunction, renderFunctio
     return object
 end
 
+--todo remove this?  It's deprecated for sure.  I mean, it can make things easier to read on the client end.
 --onClick(x, y): args being passed are global position of the cursor when click occurs.
 ---A button is an object that can be clicked and hovered by default.
 ---@param x number (in pixels) x position relative to this object's container.  If top level, is x position.
@@ -904,7 +945,7 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
             Graphics.CSurface.GL_SetColor(HIGHLIGHT_YELLOW)
             local fontHeight = Graphics.freetype.easy_print(textBox.fontSize, -1000, -1000, "j").y + 1000
             local textBeforeCursor = textBox.buffer:getPreCursorText()
-            local lastCharPos = Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, textBeforeCursor)
+            local lastCharPos = textBox.printFunction(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, textBeforeCursor)
             local cursorY = lastCharPos.y
             --Unconstrained width % box height should give the desired x position of the cursor.
             local cursorX = lastCharPos.x + textBox.getPos().x
@@ -933,7 +974,8 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
         if textBox.textStyleFunction then --todo I don't think I ever use this, and I might well want to change this so fancy_text works.
             text = textBox.textStyleFunction(text)
         end
-        Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)
+        -- print("printing text", textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)  --Check your parenthesis
+        textBox.printFunction(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)
 
 
 
@@ -966,6 +1008,7 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
         end)
         --todo set this object's onClick to focus the internal buffer.
     end
+    textBox.printFunction = Graphics.freetype.easy_printAutoNewlines
     textBox.fontSize = fontSize
     textBox.textColor = Graphics.GL_Color(1, 1, 1, 1)
     textBox.className = classNames.TEXT_BOX
@@ -988,7 +1031,7 @@ function lwui.buildDynamicHeightTextBox(x, y, width, height, visibilityFunction,
     local textBox
     local function expandingRenderFunction()
         local text = textBox.getText()
-        local lowestY = Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y
+        local lowestY = textBox.printFunction(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y
         textBox.height = lowestY - textBox.getPos().y
         local hovering = renderFunction(textBox)
         -- if hovering then
@@ -1027,7 +1070,7 @@ function lwui.buildFixedTextBox(x, y, width, height, visibilityFunction, renderF
             --check if reduction needed
             --print offscreen to avoid clutter
             while ((textBox.fontSize > MIN_FONT_SIZE) and
-                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y > textBox.getPos().y + textBox.height)) do
+                    (textBox.printFunction(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y > textBox.getPos().y + textBox.height)) do
                 --print("Lowest Y ", Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y)
                 textBox.fontSize = textBox.fontSize - 1
                 --print("New Lowest Y ", Graphics.freetype.easy_printAutoNewlines(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, textBox.text).y)
@@ -1036,7 +1079,7 @@ function lwui.buildFixedTextBox(x, y, width, height, visibilityFunction, renderF
             textBox.lastLength = #text
             --check if we can increase size
             while ((textBox.fontSize < textBox.maxFontSize) and
-                    (Graphics.freetype.easy_printAutoNewlines(textBox.fontSize + 1, 5000, textBox.getPos().y, textBox.width, text).y < textBox.getPos().y + textBox.height)) do
+                    (textBox.printFunction(textBox.fontSize + 1, 5000, textBox.getPos().y, textBox.width, text).y < textBox.getPos().y + textBox.height)) do
                 textBox.fontSize = textBox.fontSize + 1
             end
         end
@@ -1162,7 +1205,7 @@ function lwui.dynamicSpriteRenderFunction(spritePaths, indexSelectFunction)
         --Render sprite image, might be larger than the stencil
         Graphics.CSurface.GL_PushMatrix()
         --TODO scale primative to the size of the object, but for now just get it working rendering images for things.
-        local primitive = lwl.primitiveListManager(spritePaths[indexSelectFunction(object)], false)
+        local primitive = lwl.primitiveListManager(spritePaths[indexSelectFunction(object)], false).primative
         Graphics.CSurface.GL_Translate(object.getPos().x, object.getPos().y, 0)
         Graphics.CSurface.GL_RenderPrimitive(primitive)
         Graphics.CSurface.GL_PopMatrix()
@@ -1393,7 +1436,7 @@ lwl.safe_script.on_internal_event("lwui_render_help", Defines.InternalEvents.ON_
             return
         end
     end
-    mRenderHelp = true
+    mRenderHelp = false
     end)
 
 mHelpTextBox.enableEditing()
