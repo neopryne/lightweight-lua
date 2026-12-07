@@ -19,12 +19,14 @@ That element could have onclick to move the cursor.
 Which is wild usage.  Assumes single line only.  Or maybe some fake printing to do more.
 The GUI element is just a text box now.  I may want some kind of highlighting for when it is selected.
 Having a cursor is probably good enough, and scales well.
+
+Maybe have a sound for the typewriter text.
 ]]
 
 local lwl = mods.lightweight_lua
 local lwk = mods.lightweight_keybinds
+local lwst = mods.lightweight_stable_time
 
---Eh, I'll just wrap it by rendering the text in a fixed-width text box.
 
 lwl.TextBuffer = {}
 local TextBuffer = lwl.TextBuffer
@@ -164,7 +166,7 @@ local keyNameTable = {
     [321] = "KEY_EURO",
     [322] = "KEY_UNDO"
 }
---I don't use the second of the pairs, could delete.
+
 local KEY_TO_CHARACTER_MAP = {
     KEY_a = {"a", "A"},
     KEY_b = {"b", "B"},
@@ -265,20 +267,42 @@ local function NOOP() end
 local AllBuffers = {}
 local sFocusedBuffer = nil
 local sCapsLockPressed = false --xor
+local sNumBuffers = 0
 
 
 function TextBuffer.new()
     local self = setmetatable({}, TextBuffer)
+    local tickdownTimer = 0
 
+    sNumBuffers = sNumBuffers + 1
+    self._uuid = sNumBuffers
     self._text = ""
     self._listeners = {}
     self._focused = false
     self._cursorPos = 0 --todo once I have this and the ui for it, add region select.
+    self._typewriterTicks = 0
+    self._typewriterTickdown = function()
+        if tickdownTimer <= 0 then
+            local character = self._pendingText:sub(1, 1)
+            self._pendingText = self._pendingText:sub(2, #self._pendingText)
+            self:appendText(character)
+            tickdownTimer = self._typewriterTicks
+            if #self._pendingText == 0 then
+                lwst.registerOnTick(self:uniqueKey(), NOOP, false)
+            end
+        end
+        tickdownTimer = tickdownTimer - 1
+    end
 
     table.insert(AllBuffers, self)
     return self
 end
 
+function TextBuffer:uniqueKey()
+    return "text_buffer"..self._uuid
+end
+
+---Global function to clear focus on all buffers.
 function TextBuffer.clearFocus()
     for _,buffer in ipairs(AllBuffers) do
         buffer:releaseFocus()
@@ -292,7 +316,7 @@ function TextBuffer:registerListener(onTextChanged, onReturn)
     table.insert(self._listeners, listener)
 end
 
---TODO should this be an internal function?  make it actually work.
+---Calls back to the listener with the new contents.  Constantly called in typewriter mode.
 function TextBuffer:onTextChanged()
     for _,listener in ipairs(self._listeners) do
         listener.onTextChanged(self._text)
@@ -304,9 +328,31 @@ function TextBuffer:setCursorPosition(index)
 end
 
 function TextBuffer:setText(text)
-    self._text = lwl.setIfNil(text, "")
-    self:setCursorPosition(self._cursorPos)
+    if self._typewriterTicks > 0 then
+        self._pendingText = lwl.setIfNil(text, "")
+        lwst.registerOnTick(self:uniqueKey(), self._typewriterTickdown, false) --deregister at the end of the typing.
+    else
+        self._text = lwl.setIfNil(text, "")
+        self:setCursorPosition(self._cursorPos)
+    end
 end
+
+---comment
+---@param ticks number of ticks before rendering the next character. 0 will render it all at once.
+function TextBuffer:setTypewriterMode(ticks)
+    self._typewriterTicks = ticks
+end
+
+---Forces the typewriter to skip to being done.
+function TextBuffer:finishWriting()
+    if self._typewriterTicks > 0 then
+        self:appendText(self._pendingText)
+        self._pendingText = ""
+        lwst.registerOnTick(self:uniqueKey(), NOOP, false)
+    end
+end
+--todo some kind of typewriter print function you can pass in to text boxes.  setTypewriterText that slowly changes the text to what you pass.
+--So, this is actually a property of text buffers.  When you set text on them, you can tell them to use typewriter mode, and how fast to go.
 
 function TextBuffer:getText()
     return self._text
@@ -343,6 +389,7 @@ function TextBuffer:appendText(text)
     if text and text ~= "" then
         self._text = self:getPreCursorText()..text..self:getPostCursorText()
         self:setCursorPosition(self._cursorPos + #text)
+        self:onTextChanged()
     end
 end
 

@@ -294,6 +294,7 @@ function lwui.buildObject(x, y, width, height, visibilityFunction, renderFunctio
 
     object.setOnClick = function(onClickFunction)
         object.focusable = true
+        object.preemptClick = true
         object.onClick = function(self, x1, y1)
             --print("Clicked", object)
             if object.visibilityFunction then
@@ -304,6 +305,7 @@ function lwui.buildObject(x, y, width, height, visibilityFunction, renderFunctio
 
     object.setOnRelease = function(onReleaseFunction)
         object.focusable = true
+        object.preemptClick = true
         object.onRelease = function(self, x1, y1)
             --print("Released", object)
             if object.visibilityFunction then
@@ -690,6 +692,7 @@ function lwui.buildVerticalScrollContainer(x, y, width, height, visibilityFuncti
     scrollNub = lwui.buildButton(width - barWidth, barWidth, barWidth, barWidth, visibilityFunction,
         scrollBarSkin.nubRender, nubClicked, nubReleased)
     scrollNub.mouseTracking = false
+    scrollNub.draggable = true
     
     --todo nub should change size based on scrollDelta, clamped to barWidth and  contentContainer.height - (barWidth * 2)
     local function renderContent()
@@ -707,7 +710,7 @@ function lwui.buildVerticalScrollContainer(x, y, width, height, visibilityFuncti
         scrollNub.height = math.max(10, math.min(maxNubSize, nubSize)) --clamp to container
         
         if (scrollNub.mouseTracking) then
-            scrollNub.y = mousePos.y - scrollContainer.y - scrollNub.mouseOffset
+            scrollNub.y = mousePos.y - scrollContainer.getPos().y - scrollNub.mouseOffset
             scrollContainer.scrollValue = nubToScroll(scrollNub.y)
         end
         
@@ -909,6 +912,7 @@ function lwui.buildInventoryButton(name, x, y, width, height, visibilityFunction
     button.onItemRemovedFunction = onItemRemovedFunction
     button.className = classNames.INVENTORY_BUTTON
     button.name = name --todo move or remove
+    button.draggable = true
     return button
 end
 
@@ -975,7 +979,8 @@ local function buildTextBox(x, y, width, height, visibilityFunction, renderFunct
             text = textBox.textStyleFunction(text)
         end
         -- print("printing text", textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)  --Check your parenthesis
-        textBox.printFunction(textBox.fontSize, textBox.getPos().x, textBox.getPos().y, textBox.width, text)
+        --Padding of 1 to not cramp edges.
+        textBox.printFunction(textBox.fontSize, textBox.getPos().x + 1, textBox.getPos().y, textBox.width - 1, text)
 
 
 
@@ -1031,7 +1036,7 @@ function lwui.buildDynamicHeightTextBox(x, y, width, height, visibilityFunction,
     local textBox
     local function expandingRenderFunction()
         local text = textBox.getText()
-        local lowestY = textBox.printFunction(textBox.fontSize, 5000, textBox.getPos().y, textBox.width, text).y
+        local lowestY = textBox.printFunction(textBox.fontSize, 5000000, textBox.getPos().y, textBox.width, text).y
         textBox.height = lowestY - textBox.getPos().y
         local hovering = renderFunction(textBox)
         -- if hovering then
@@ -1334,10 +1339,13 @@ local function renderObjects(layerName)
         mScrollContainerHoverTimer = mScrollContainerHoverTimer + 1
     end
 
-    if (lwui.mHoveredObject ~= nil and mLayersWithoutHover > mLayersPerTick) then
+    if (lwui.mHoveredObject ~= nil and mLayersWithoutHover > mLayersPerTick) then --this is the issue, mhovered object needs to update even if we don't render a thing.
         -- print("Went ", mLayersWithoutHover, "layers without hovering, setting hover to nil.")
         --todo this actually makes things feel laggy on some systems.  Revise.
         lwui.mHoveredObject = nil
+        if not lwui.mClickedObject.draggable then
+            lwui.mClickedObject = nil
+        end
     end
     if mHoveredScrollContainer ~= nil and mScrollContainerHoverTimer > mLayersPerTick then
         mHoveredScrollContainer = nil
