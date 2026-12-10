@@ -3,6 +3,7 @@ local vter = mods.multiverse.vter
 local get_room_at_location = mods.multiverse.get_room_at_location
 local Brightness = mods.brightness
 local lwl = mods.lightweight_lua
+local lwsil = mods.lightweight_self_indexing_list
 
 --TODO moving the stuff that identifies these weapons to LWL because that's cool and should be centralized.
 
@@ -42,7 +43,6 @@ local TYPE_CHAOS = "CHAOS"
 lwl.WEAPON_TYPES = {lwl.WEAPON_TYPE_BEAM, lwl.WEAPON_TYPE_LASER, lwl.WEAPON_TYPE_FLAK, lwl.WEAPON_TYPE_ION,
         lwl.WEAPON_TYPE_MISSILE, lwl.WEAPON_TYPE_BOMB, lwl.WEAPON_TYPE_MINELAUNCHER}
 local FINDABLE_BY_TYPE = {lwl.WEAPON_TYPE_BEAM, lwl.WEAPON_TYPE_BOMB, lwl.WEAPON_TYPE_MISSILE}
---todo i guess beams can't use lists? maybe?
 
 local mSetupComplete = false
 local mGlobal = Hyperspace.Global.GetInstance()
@@ -93,6 +93,7 @@ Checks:
         Flak: A burst with some amount of fake particles and hull damage
         Laser: Anything else
 
+weaponName: get with weapon.blueprint.name?
 ]]
 function lwl.findWeaponType(weaponName)
     if not mSetupComplete then

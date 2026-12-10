@@ -55,7 +55,7 @@ local function safe_varargs_standin_register_event(definesEvent, identifier, opt
         end)
 
         if success then
-            print("✅ Successfully registered wrapper with", n, "args for ", definesEvent)
+            print("✅ Successfully registered wrapper with", n, "args for ", definesEvent, "finished expected error region.")
             return eventFunctionWrapper, n
         else
             print("Attempt to register function with", n, "args for", definesEvent, "failed, retrying...")

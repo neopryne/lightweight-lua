@@ -917,6 +917,7 @@ function lwui.buildInventoryButton(name, x, y, width, height, visibilityFunction
 end
 
 --todo some kind of typewriter print function you can pass in to text boxes.  setTypewriterText that slowly changes the text to what you pass.
+--So, this is actually a property of text buffers.  When you set text on them, you can tell them to use typewriter mode, and how fast to go.
 
 --todo fix the rendering on text boxes, right now it's not handling the size of the text correctly.
 --If buffer has changed since last time, that's the user's fault, not this library's.
@@ -1343,7 +1344,7 @@ local function renderObjects(layerName)
         -- print("Went ", mLayersWithoutHover, "layers without hovering, setting hover to nil.")
         --todo this actually makes things feel laggy on some systems.  Revise.
         lwui.mHoveredObject = nil
-        if not lwui.mClickedObject.draggable then
+        if lwui.mClickedObject and not lwui.mClickedObject.draggable then
             lwui.mClickedObject = nil
         end
     end

@@ -106,7 +106,6 @@ end
 Ipairs is only valid for contigious tables, so I can't put holes in them.
 
 I need to find what the amount and value are for the effect boosts.  Both power and death.  If neither of them is some kind of table, then I'm going to have a hard time.
-
 ]]
 
 
