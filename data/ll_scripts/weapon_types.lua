@@ -5,11 +5,8 @@ local Brightness = mods.brightness
 local lwl = mods.lightweight_lua
 local lwsil = mods.lightweight_self_indexing_list
 
---TODO moving the stuff that identifies these weapons to LWL because that's cool and should be centralized.
 
     --[[
-
-
     WEAPONS_BOMBS_CHEAP
     WEAPONS_MISSILES_EXPENSIVE
     WEAPONS_CRYSTAL
@@ -22,19 +19,19 @@ local lwsil = mods.lightweight_self_indexing_list
     BLUELIST_PARTICLE
     ]]
 
-lwl.WEAPON_TYPE_BEAM = {typeName="BEAM", internalName="BEAM", friendlyName="Beam",
+lwl.WEAPON_TYPE_BEAM = {index=1, typeName="BEAM", internalName="BEAM", friendlyName="Beam",
  blueprintLists={"BLUELIST_BEAMS_ALL", "BLUELIST_FOCUS_ALL"}}
-lwl.WEAPON_TYPE_BOMB = {typeName="BOMB", internalName="BOMB", friendlyName="Bomb",
- blueprintLists={"SHOP_MANTIS_ITEM_WEAPONS_BOMB", "BLUELIST_BOMBS", "BLUELIST_BOMBS_CREWDAMAGE", "BLUELIST_BOMBS_HEAL", "BLUELIST_BOMB_REPAIR"}}
-lwl.WEAPON_TYPE_MISSILE = {typeName="MISSILES", internalName="MISSILE", friendlyName="Missile",
- blueprintLists={"BLUELIST_MISSILES_ALL"}}
---need pattern matching, fore and aft must be start/end or a non-letter character
-lwl.WEAPON_TYPE_ION = {internalName="ION", friendlyName="Ion", blueprintLists={"BLUELIST_ION"}}
-lwl.WEAPON_TYPE_FLAK = {internalName="FLAK", friendlyName="Flak",
- blueprintLists={"SHOP_ITEM_SYLVAN_FLAK", "SHOP_ITEM_SYLVAN_FLAK_ELEMENTAL", "SHOP_ITEM_SYLVAN_ATTRIBUTE"}}
-lwl.WEAPON_TYPE_LASER = {internalName="LASER", friendlyName="Laser",
+lwl.WEAPON_TYPE_LASER = {index=2, internalName="LASER", friendlyName="Laser",
  blueprintLists={"SHOP_ITEM_SYLVAN_RUSTY_LASER", "SHOP_ITEM_WEAPONS_LASERS"}} --pretty sure there's no laser list
-lwl.WEAPON_TYPE_MINELAUNCHER = {internalName="MINELAUNCHER", friendlyName="Mine Launcher",
+lwl.WEAPON_TYPE_FLAK = {index=3, internalName="FLAK", friendlyName="Flak",
+ blueprintLists={"SHOP_ITEM_SYLVAN_FLAK", "SHOP_ITEM_SYLVAN_FLAK_ELEMENTAL", "SHOP_ITEM_SYLVAN_ATTRIBUTE"}}
+--need pattern matching, fore and aft must be start/end or a non-letter character
+lwl.WEAPON_TYPE_ION = {index=4, internalName="ION", friendlyName="Ion", blueprintLists={"BLUELIST_ION"}}
+lwl.WEAPON_TYPE_MISSILE = {index=5, typeName="MISSILES", internalName="MISSILE", friendlyName="Missile",
+ blueprintLists={"BLUELIST_MISSILES_ALL"}}
+lwl.WEAPON_TYPE_BOMB = {index=6, typeName="BOMB", internalName="BOMB", friendlyName="Bomb",
+ blueprintLists={"SHOP_MANTIS_ITEM_WEAPONS_BOMB", "BLUELIST_BOMBS", "BLUELIST_BOMBS_CREWDAMAGE", "BLUELIST_BOMBS_HEAL", "BLUELIST_BOMB_REPAIR"}}
+lwl.WEAPON_TYPE_MINELAUNCHER = {index=7, internalName="MINELAUNCHER", friendlyName="Mine Launcher",
  blueprintLists={"BLUELIST_MINELAUNCHERS_ALL"}}
 
 --Secondary Types
@@ -42,6 +39,14 @@ local TYPE_LOOT = "LOOT"
 local TYPE_CHAOS = "CHAOS"
 lwl.WEAPON_TYPES = {lwl.WEAPON_TYPE_BEAM, lwl.WEAPON_TYPE_LASER, lwl.WEAPON_TYPE_FLAK, lwl.WEAPON_TYPE_ION,
         lwl.WEAPON_TYPE_MISSILE, lwl.WEAPON_TYPE_BOMB, lwl.WEAPON_TYPE_MINELAUNCHER}
+lwl.TYPE_BEAM = 1
+lwl.TYPE_LASER = 2
+lwl.TYPE_FLAK = 3
+lwl.TYPE_ION = 4
+lwl.TYPE_MISSILE = 5
+lwl.TYPE_BOMB = 6
+lwl.TYPE_MINELAUNCHER = 7 --enum for types indcies.
+
 local FINDABLE_BY_TYPE = {lwl.WEAPON_TYPE_BEAM, lwl.WEAPON_TYPE_BOMB, lwl.WEAPON_TYPE_MISSILE}
 
 local mSetupComplete = false
@@ -199,10 +204,4 @@ lua PrintWeaponTypes("LASER_BURST_2")
 function PrintWeaponTypes(name)
     local types = lwl.findWeaponType(name)
     print(name.." is weapon type "..lwl.dumpObject(types))
-    --For each weapon, get the type and print it.
-    --Huh, actually I want to do all weapons, huh?
-    --And that means I still need to grab NC's stuff.
-    --start with just the loadout, or whatever's easy to grab one.
-    
-    --GetRandomWeapon(int count, bool demo_lock);
 end

@@ -329,8 +329,10 @@ end
 
 function TextBuffer:setText(text)
     if self._typewriterTicks > 0 then
+        self._text = ""
+        self:setCursorPosition(0)
         self._pendingText = lwl.setIfNil(text, "")
-        lwst.registerOnTick(self:uniqueKey(), self._typewriterTickdown, false) --deregister at the end of the typing.
+        lwst.registerOnTick(self:uniqueKey(), self._typewriterTickdown, true) --deregister at the end of the typing.
     else
         self._text = lwl.setIfNil(text, "")
         self:setCursorPosition(self._cursorPos)
@@ -348,7 +350,7 @@ function TextBuffer:finishWriting()
     if self._typewriterTicks > 0 then
         self:appendText(self._pendingText)
         self._pendingText = ""
-        lwst.registerOnTick(self:uniqueKey(), NOOP, false)
+        lwst.registerOnTick(self:uniqueKey(), NOOP, true)
     end
 end
 --todo some kind of typewriter print function you can pass in to text boxes.  setTypewriterText that slowly changes the text to what you pass.
